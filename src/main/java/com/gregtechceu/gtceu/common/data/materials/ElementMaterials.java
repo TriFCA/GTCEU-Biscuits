@@ -11,6 +11,7 @@ import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.common.data.GTElements;
 import com.gregtechceu.gtceu.common.data.GTMedicalConditions;
+import com.gregtechceu.gtceu.common.item.tool.behavior.MaterialToolTrait;
 
 import static com.gregtechceu.gtceu.api.GTValues.*;
 import static com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags.*;
@@ -35,6 +36,7 @@ public class ElementMaterials {
                         GENERATE_SPRING, GENERATE_SPRING_SMALL, GENERATE_FINE_WIRE)
                 .element(GTElements.Al)
                 .toolStats(ToolProperty.Builder.of(6.0F, 7.5F, 768, 2)
+                        .behaviors(MaterialToolTrait.VELOCITY)
                         .enchantability(14).build())
                 .rotorStats(100, 140, 2.0f, 128)
                 .cableProperties(V[EV], 1, 1)
@@ -357,6 +359,7 @@ public class ElementMaterials {
                         BLAST_FURNACE_CALCITE_TRIPLE)
                 .element(GTElements.Fe)
                 .toolStats(ToolProperty.Builder.of(2.0F, 2.0F, 256, 2)
+                        .behaviors(MaterialToolTrait.PATCHING)
                         .enchantability(14).addTypes(GTToolType.MORTAR).build())
                 .rotorStats(115, 115, 2.5f, 256)
                 .cableProperties(V[MV], 2, 3)

@@ -6,14 +6,17 @@ import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags;
 import com.gregtechceu.gtceu.api.item.IGTTool;
 import com.gregtechceu.gtceu.api.sound.SoundEntry;
 import com.gregtechceu.gtceu.client.model.runtimegen.ToolItemModelGenerator;
+import com.gregtechceu.gtceu.common.item.tool.behavior.ReliableMining;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
@@ -90,6 +93,27 @@ public class GTToolItem extends TieredItem implements IGTTool {
     }
 
     @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+        super.inventoryTick(stack, level, holder, slot, selected);
+        if (!(holder instanceof ServerPlayer player)) return;
+        boolean mining = selected && ((MiningActivity) player.gameMode).gtceu$isMining();
+        for (var behavior : ToolHelper.getBehaviorsComponent(stack).behaviors().values()) {
+            behavior.inventoryTick(stack, player, mining);
+        }
+    }
+
+    @Override
+    public float getDestroySpeed(ItemStack stack, BlockState state) {
+        if (ReliableMining.applies(stack, state)) return ReliableMining.miningSpeed(stack, this);
+        return super.getDestroySpeed(stack, state);
+    }
+
+    @Override
+    public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
+        return super.isCorrectToolForDrops(stack, state) || ReliableMining.canHarvest(stack, state);
+    }
+
+    @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miningEntity) {
         definition$mineBlock(stack, level, state, pos, miningEntity);
         return true;
@@ -154,8 +178,13 @@ public class GTToolItem extends TieredItem implements IGTTool {
     }
 
     @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity, InteractionHand hand) {
+        return definition$onEntitySwing(entity, stack);
+    }
+
+    @Override
     public boolean canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity, LivingEntity attacker) {
-        return definition$canDisableShield(shield, shield, entity, attacker);
+        return definition$canDisableShield(stack, shield, entity, attacker);
     }
 
     @Override

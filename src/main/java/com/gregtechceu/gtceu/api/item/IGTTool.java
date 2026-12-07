@@ -14,6 +14,7 @@ import com.gregtechceu.gtceu.api.item.component.ElectricStats;
 import com.gregtechceu.gtceu.api.item.component.IComponentCapability;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.datacomponents.GTTool;
+import com.gregtechceu.gtceu.api.item.datacomponents.ToolBehaviors;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.item.tool.IGTToolDefinition;
 import com.gregtechceu.gtceu.api.item.tool.TreeFellingHelper;
@@ -25,6 +26,7 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTToolBehaviors;
 import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 import com.gregtechceu.gtceu.common.item.datacomponents.ResolvableItemEnchantments;
+import com.gregtechceu.gtceu.common.item.tool.behavior.ReliableMining;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
@@ -41,7 +43,10 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -85,6 +90,11 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
     Tier getTier();
 
     IGTToolDefinition getToolStats();
+
+    default ToolBehaviors getDefaultToolBehaviors() {
+        ToolBehaviors defaults = asItem().components().get(GTDataComponents.TOOL_BEHAVIORS.get());
+        return defaults != null ? defaults : new ToolBehaviors(getToolStats().getBehaviors());
+    }
 
     @Nullable
     Holder<SoundEntry> getSound();
@@ -293,11 +303,12 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
         if (level.isClientSide) {
             return;
         }
-        getToolStats().getBehaviors()
+        getBehaviorsComponent(stack).behaviors().values()
                 .forEach(behavior -> behavior.onBlockDestroyed(stack, level, state, pos, entity));
 
         if (state.getDestroySpeed(level, pos) != 0.0) {
-            damageItem(stack, entity, getToolStats().getToolDamagePerBlockBreak(stack));
+            int cost = getToolStats().getToolDamagePerBlockBreak(stack);
+            damageItem(stack, entity, ReliableMining.applies(stack, state) ? 2 * cost : cost, cost);
         }
         if (entity instanceof Player player && playSoundOnBlockDestroy()) {
             // sneaking disables AOE, which means it is okay to play the sound
@@ -384,9 +395,6 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
         if (!newStack.is(oldStack.getItem()))
             return true;
 
-        if (!newStack.isDamageableItem() || !oldStack.isDamageableItem())
-            return !ItemStack.isSameItemSameComponents(newStack, oldStack);
-
         DataComponentMap newComponents = newStack.getComponents();
         DataComponentMap oldComponents = oldStack.getComponents();
 
@@ -396,15 +404,27 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
         Set<DataComponentType<?>> newKeys = new HashSet<>(newComponents.keySet());
         Set<DataComponentType<?>> oldKeys = new HashSet<>(oldComponents.keySet());
 
-        newKeys.remove(DataComponents.DAMAGE);
-        oldKeys.remove(DataComponents.DAMAGE);
-        newKeys.remove(GTDataComponents.ENERGY_CONTENT.get());
-        oldKeys.remove(GTDataComponents.ENERGY_CONTENT.get());
+        for (var keys : List.of(newKeys, oldKeys)) {
+            keys.remove(GTDataComponents.ANTICIPATION_TICKS.get());
+            keys.remove(GTDataComponents.MOMENTUM_STREAK.get());
+            keys.remove(GTDataComponents.BLOOD_RESERVE.get());
+            keys.remove(GTDataComponents.SOLAR_REPAIR_TICKS.get());
+            if (newStack.isDamageableItem() && oldStack.isDamageableItem()) {
+                keys.remove(DataComponents.DAMAGE);
+                keys.remove(GTDataComponents.ENERGY_CONTENT.get());
+            }
+        }
 
         if (!newKeys.equals(oldKeys))
             return true;
 
         return !newKeys.stream().allMatch(key -> Objects.equals(newComponents.get(key), oldComponents.get(key)));
+    }
+
+    /** Compare a captured weapon with the current hand after inventory synchronization during an attack wind-up. */
+    default boolean matchesSwingWeapon(ItemStack started, ItemStack held, int startSlot, int heldSlot) {
+        return startSlot == heldSlot && started.getCount() == held.getCount() &&
+                (ItemStack.matches(started, held) || !definition$shouldCauseBlockBreakReset(started, held));
     }
 
     default boolean definition$hasCraftingRemainingItem(ItemStack stack) {
@@ -438,11 +458,22 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
         if (getCharge(oldStack) != getCharge(newStack)) {
             return slotChanged;
         }
+        if (!Objects.equals(oldStack.get(GTDataComponents.ANTICIPATION_TICKS),
+                newStack.get(GTDataComponents.ANTICIPATION_TICKS)) ||
+                !Objects.equals(oldStack.get(GTDataComponents.MOMENTUM_STREAK),
+                        newStack.get(GTDataComponents.MOMENTUM_STREAK)) ||
+                !Objects.equals(oldStack.get(GTDataComponents.BLOOD_RESERVE),
+                        newStack.get(GTDataComponents.BLOOD_RESERVE)) ||
+                !Objects.equals(oldStack.get(GTDataComponents.SOLAR_REPAIR_TICKS),
+                        newStack.get(GTDataComponents.SOLAR_REPAIR_TICKS))) {
+            return slotChanged || definition$shouldCauseBlockBreakReset(oldStack, newStack);
+        }
         return !oldStack.equals(newStack);
     }
 
     default boolean definition$onEntitySwing(LivingEntity entityLiving, ItemStack stack) {
-        getToolStats().getBehaviors().forEach(behavior -> behavior.onEntitySwing(entityLiving, stack));
+        getBehaviorsComponent(stack).behaviors().values()
+                .forEach(behavior -> behavior.onEntitySwing(entityLiving, stack));
         return false;
     }
 
@@ -458,7 +489,7 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
     }
 
     default void definition$init() {
-        getToolStats().getBehaviors().forEach(behavior -> behavior.init(this));
+        getDefaultToolBehaviors().behaviors().values().forEach(behavior -> behavior.init(this));
     }
 
     default boolean definition$canPerformAction(ItemStack stack, ItemAbility action) {
@@ -476,9 +507,8 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
 
     default InteractionResult definition$onItemUseFirst(ItemStack stack, UseOnContext context) {
         for (IToolBehavior<?> behavior : getBehaviorsComponent(stack).behaviors().values()) {
-            if (behavior.onItemUseFirst(stack, context) == InteractionResult.SUCCESS) {
-                return InteractionResult.SUCCESS;
-            }
+            var result = behavior.onItemUseFirst(stack, context);
+            if (result != InteractionResult.PASS) return result;
         }
 
         return InteractionResult.PASS;
@@ -487,9 +517,8 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
     default InteractionResult definition$onItemUse(UseOnContext context) {
         ItemStack stack = context.getItemInHand();
         for (IToolBehavior<?> behavior : getBehaviorsComponent(stack).behaviors().values()) {
-            if (behavior.onItemUse(context) == InteractionResult.SUCCESS) {
-                return InteractionResult.SUCCESS;
-            }
+            var result = behavior.onItemUse(context);
+            if (result != InteractionResult.PASS) return result;
         }
 
         return InteractionResult.PASS;
@@ -499,9 +528,8 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
         ItemStack stack = player.getItemInHand(hand);
         // TODO: relocate to keybind action when keybind PR happens
         for (IToolBehavior<?> behavior : getBehaviorsComponent(stack).behaviors().values()) {
-            if (behavior.onItemRightClick(world, player, hand).getResult() == InteractionResult.SUCCESS) {
-                return InteractionResultHolder.success(stack);
-            }
+            var result = behavior.onItemRightClick(world, player, hand);
+            if (result.getResult() != InteractionResult.PASS) return result;
         }
         return InteractionResultHolder.pass(stack);
     }
@@ -509,11 +537,9 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
     default InteractionResult definition$interactLivingEntity(ItemStack stack, Player player,
                                                               LivingEntity interactionTarget,
                                                               InteractionHand usedHand) {
-        for (IToolBehavior<?> behavior : getToolStats().getBehaviors()) {
-            if (behavior.onInteractLivingEntity(stack, player, interactionTarget, usedHand) ==
-                    InteractionResult.SUCCESS) {
-                return InteractionResult.SUCCESS;
-            }
+        for (IToolBehavior<?> behavior : getBehaviorsComponent(stack).behaviors().values()) {
+            var result = behavior.onInteractLivingEntity(stack, player, interactionTarget, usedHand);
+            if (result != InteractionResult.PASS) return result;
         }
         return InteractionResult.PASS;
     }
@@ -580,9 +606,13 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
         if (toolStats.isSuitableForAttacking(stack)) {
             tooltip.add(Component.translatable("item.gtceu.tool.tooltip.attack_damage",
                     FormattingUtil.formatNumbers(2 + tool.getTotalAttackDamage())));
-            tooltip.add(Component.translatable("item.gtceu.tool.tooltip.attack_speed",
-                    FormattingUtil.formatNumbers(4 + tool.getTotalAttackSpeed())));
         }
+        var attackSpeed = new AttributeInstance(Attributes.ATTACK_SPEED, ignored -> {});
+        stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (attribute.equals(Attributes.ATTACK_SPEED)) attackSpeed.addOrUpdateTransientModifier(modifier);
+        });
+        tooltip.add(Component.translatable("item.gtceu.tool.tooltip.attack_speed",
+                FormattingUtil.formatNumbers(attackSpeed.getValue())));
 
         // mining info
         if (toolStats.isSuitableForBlockBreak(stack)) {
@@ -616,11 +646,12 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
             tooltip.add(Component.translatable("item.gtceu.tool.behavior.relocate_mining"));
         }
 
-        if (!toolStats.getBehaviors().isEmpty()) {
+        var behaviors = getBehaviorsComponent(stack).behaviors().values();
+        if (!behaviors.isEmpty()) {
             if (!addedBehaviorNewLine) {
                 tooltip.add(CommonComponents.EMPTY);
             }
-            toolStats.getBehaviors().forEach(behavior -> behavior.addInformation(stack, context, tooltip, flag));
+            behaviors.forEach(behavior -> behavior.addInformation(stack, context, tooltip, flag));
         }
 
         // unique tooltip
@@ -714,7 +745,9 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
     @Override
     default @Nullable ModularPanel<?> buildUI(PlayerInventoryGuiData<?> data, PanelSyncManager syncManager,
                                               UISettings settings) {
-        for (var behavior : getToolStats().getBehaviors()) {
+        var held = data.getUsedItemStack();
+        if (held == null) return null;
+        for (var behavior : getBehaviorsComponent(held).behaviors().values()) {
             if (!(behavior instanceof IToolUIBehavior<?> uiBehavior)) {
                 continue;
             }
@@ -736,7 +769,7 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
     }
 
     default void attachCapabilities(RegisterCapabilitiesEvent event) {
-        for (IToolBehavior<?> behavior : getToolStats().getBehaviors()) {
+        for (IToolBehavior<?> behavior : getDefaultToolBehaviors().behaviors().values()) {
             if (behavior instanceof IComponentCapability componentCapability) {
                 componentCapability.attachCapabilities(event, this.asItem());
             }

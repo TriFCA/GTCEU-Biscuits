@@ -121,7 +121,11 @@ public class ToolHelper {
     }
 
     public static ToolBehaviors getBehaviorsComponent(ItemStack stack) {
-        return stack.getOrDefault(GTDataComponents.TOOL_BEHAVIORS, ToolBehaviors.EMPTY);
+        ToolBehaviors active = stack.getOrDefault(GTDataComponents.TOOL_BEHAVIORS, ToolBehaviors.EMPTY);
+        // A saved stack can have its own behavior state (e.g. the cached torch slot) from an older pack version.
+        // Supply newly granted material behaviors without replacing that state.
+        ToolBehaviors material = stack.getOrDefault(GTDataComponents.MATERIAL_TOOL_BEHAVIORS, ToolBehaviors.EMPTY);
+        return active.withMissingDefaults(material);
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
@@ -162,6 +166,10 @@ public class ToolHelper {
     }
 
     public static void damageItem(ItemStack stack, @Nullable LivingEntity user, int damage) {
+        damageItem(stack, user, damage, damage);
+    }
+
+    public static void damageItem(ItemStack stack, @Nullable LivingEntity user, int damage, int energyUsage) {
         if (!(stack.getItem() instanceof IGTTool tool)) {
             if (user != null) stack.hurtAndBreak(damage, user, EquipmentSlot.MAINHAND);
         } else {
@@ -171,10 +179,12 @@ public class ToolHelper {
             if (!(user instanceof Player player) || !player.hasInfiniteMaterials()) {
                 RandomSource random = user == null ? GTValues.RNG : user.getRandom();
                 if (tool.isElectric()) {
-                    int electricDamage = damage * ConfigHolder.INSTANCE.machines.energyUsageMultiplier;
+                    int electricDamage = energyUsage * ConfigHolder.INSTANCE.machines.energyUsageMultiplier;
                     IElectricItem electricItem = GTCapabilityHelper.getElectricItem(stack);
                     if (electricItem != null) {
-                        electricItem.discharge(electricDamage, tool.getElectricTier(), true, false, false);
+                        boolean waived = getBehaviorsComponent(stack).behaviors().values().stream()
+                                .anyMatch(behavior -> behavior.waiveEnergyCost(stack, random));
+                        if (!waived) electricItem.discharge(electricDamage, tool.getElectricTier(), true, false, false);
                         if (electricItem.getCharge() > 0 &&
                                 random.nextInt(100) >= ConfigHolder.INSTANCE.tools.rngDamageElectricTools) {
                             return;
@@ -235,7 +245,7 @@ public class ToolHelper {
         }
         stack.set(DataComponents.TOOL, new Tool(rules, tool.defaultMiningSpeed(), tool.damagePerBlock()));
         if (!stack.has(GTDataComponents.TOOL_BEHAVIORS)) {
-            stack.set(GTDataComponents.TOOL_BEHAVIORS, new ToolBehaviors(toolType.toolDefinition.getBehaviors()));
+            stack.set(GTDataComponents.TOOL_BEHAVIORS, entry.get().getDefaultToolBehaviors());
         }
 
         ItemAttributeModifiers modifiers = ItemAttributeModifiers.builder()
@@ -510,6 +520,7 @@ public class ToolHelper {
                     boolean canDropLoot = newState.canHarvestBlock(level, pos, player);
                     tool.mineBlock(level, newState, pos, player);
                     boolean wasActuallyBroken = removeBlock(level, player, pos, newState, canDropLoot);
+                    if (wasActuallyBroken) afterBlockRemoval(player, tool, pos);
 
                     if (canDropLoot && wasActuallyBroken) {
                         block.playerDestroy(level, player, pos, newState, level.getBlockEntity(pos), toolCopy);
@@ -522,6 +533,13 @@ public class ToolHelper {
                 }
                 return true;
             }
+        }
+    }
+
+    public static void afterBlockRemoval(ServerPlayer player, ItemStack tool, BlockPos pos) {
+        if (!(tool.getItem() instanceof IGTTool)) return;
+        for (var behavior : getBehaviorsComponent(tool).behaviors().values()) {
+            behavior.afterBlockRemoval(tool, player.serverLevel(), pos, player);
         }
     }
 
@@ -639,8 +657,7 @@ public class ToolHelper {
 
     // encompasses all vanilla special case tool checks for harvesting
     public static boolean isToolEffective(ItemStack stack, BlockState state) {
-        Tool tool = stack.get(DataComponents.TOOL);
-        return tool != null && tool.isCorrectForDrops(state);
+        return stack.isCorrectToolForDrops(state);
     }
 
     /**

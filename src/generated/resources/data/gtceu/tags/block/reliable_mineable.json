@@ -1,0 +1,28 @@
+{
+  "values": [
+    "#minecraft:mineable/pickaxe",
+    "#minecraft:mineable/axe",
+    "#minecraft:mineable/shovel",
+    "#minecraft:mineable/hoe",
+    "#minecraft:sword_efficient",
+    "#c:mineable/shears",
+    "#c:mineable/wrench",
+    "#c:mineable/wire_cutter",
+    {
+      "id": "#c:mineable/saw",
+      "required": false
+    },
+    {
+      "id": "#c:mineable/hammer",
+      "required": false
+    },
+    {
+      "id": "#c:mineable/crowbar",
+      "required": false
+    },
+    {
+      "id": "#c:mineable/knife",
+      "required": false
+    }
+  ]
+}

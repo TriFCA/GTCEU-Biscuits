@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.ToolProperty;
 import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.api.events.RegisterMaterialToolBehaviorsEvent;
 import com.gregtechceu.gtceu.api.item.IGTTool;
 import com.gregtechceu.gtceu.api.item.TagPrefixItem;
 import com.gregtechceu.gtceu.api.item.datacomponents.ToolBehaviors;
@@ -34,6 +35,7 @@ import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.fml.ModLoader;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 import com.google.common.collect.ArrayTable;
@@ -143,6 +145,11 @@ public class GTMaterialItems {
     @SuppressWarnings({ "unchecked", "RedundantCast" })
     private static void generateTool(final Material material, final GTToolType toolType, GTRegistrate registrate) {
         final MaterialToolTier tier = material.getToolTier();
+        ToolProperty toolProperty = material.getPropertyOrThrow(PropertyKey.TOOL);
+        var event = new RegisterMaterialToolBehaviorsEvent(material, toolType,
+                new ToolBehaviors(toolProperty.getBehaviors()));
+        ModLoader.postEvent(event);
+        ToolBehaviors materialBehaviors = event.getBehaviors();
         // spotless:off
         TOOL_ITEMS.put(material, toolType, (ItemProviderEntry<Item, ? extends IGTTool>) (ItemProviderEntry<Item, ?>) registrate
                 .item(toolType.idFormat.formatted(tier.material.getName()), p -> toolType.constructor.create(toolType, tier, material, toolType.toolDefinition, p).asItem())
@@ -152,9 +159,6 @@ public class GTMaterialItems {
                     p.craftRemainder(Items.AIR);
 
                     IGTToolDefinition toolStats = toolType.toolDefinition;
-                    // Set other tool stats (durability)
-                    ToolProperty toolProperty = material.getProperty(PropertyKey.TOOL);
-
                     Tool tool = toolStats.getTool();
                     List<Tool.Rule> rules = new ArrayList<>(tool.rules());
                     rules.add(Tool.Rule.deniesDrops(tier.getIncorrectBlocksForDrops()));
@@ -164,7 +168,10 @@ public class GTMaterialItems {
                         rules.add(Tool.Rule.minesAndDrops(tag, harvestSpeed));
                     }
                     p.component(DataComponents.TOOL, new Tool(rules, tool.defaultMiningSpeed(), tool.damagePerBlock()));
-                    p.component(GTDataComponents.TOOL_BEHAVIORS, new ToolBehaviors(toolType.toolDefinition.getBehaviors()));
+                    p.component(GTDataComponents.TOOL_BEHAVIORS, new ToolBehaviors(toolStats.getBehaviors()).withOverrides(materialBehaviors));
+                    if (!materialBehaviors.isEmpty()) {
+                        p.component(GTDataComponents.MATERIAL_TOOL_BEHAVIORS, materialBehaviors);
+                    }
 
 
                     float baseDamage = toolStats.getBaseDamage();

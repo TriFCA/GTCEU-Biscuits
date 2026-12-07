@@ -1,11 +1,11 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
 import com.gregtechceu.gtceu.api.item.IGTTool;
-import com.gregtechceu.gtceu.api.item.datacomponents.ToolBehaviors;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
 import com.gregtechceu.gtceu.api.item.tool.behavior.ToolBehaviorType;
 import com.gregtechceu.gtceu.common.data.GTToolBehaviors;
+import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 import com.gregtechceu.gtceu.common.data.item.GTItemAbilities;
 
 import net.minecraft.core.BlockPos;
@@ -69,8 +69,8 @@ public class TreeFellingBehavior implements IToolBehavior<TreeFellingBehavior> {
         if (level.isClientSide || !player.isShiftKeyDown()) {
             return InteractionResultHolder.pass(held);
         }
-        ToolBehaviors component = ToolHelper.getBehaviorsComponent(held);
-        component.withBehavior(new TreeFellingBehavior(!this.enabled));
+        held.set(GTDataComponents.TOOL_BEHAVIORS,
+                ToolHelper.getBehaviorsComponent(held).withBehavior(new TreeFellingBehavior(!enabled)));
         player.sendSystemMessage(Component.translatable("item.gtceu.tool.behavior.tree_felling").append(" - ")
                 .append(Component.translatable("cover.voiding.label." + (!enabled ? "enabled" : "disabled"))));
         return InteractionResultHolder.success(held);

@@ -5,6 +5,8 @@ import com.gregtechceu.gtceu.common.data.item.GTItemAbilities;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -16,10 +18,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -31,6 +32,39 @@ import java.util.List;
 public interface IToolBehavior<T extends IToolBehavior<T>> {
 
     default void init(IGTTool toolItem) {}
+
+    /** Fraction added to the player's mining speed. Bonuses from different traits add together. */
+    default float miningSpeedBonus(ItemStack tool, Player player) { return 0; }
+
+    /** Fraction added to direct melee damage before armor. */
+    default float meleeDamageBonus(ItemStack tool, LivingEntity target) { return 0; }
+
+    default float meleeDamageBonus(ItemStack tool, LivingEntity attacker, LivingEntity target) {
+        return meleeDamageBonus(tool, target);
+    }
+
+    /** Called after a direct melee hit deals damage or is absorbed. */
+    default void afterMeleeDamage(ItemStack tool, LivingEntity target) {}
+
+    /** Called on the server for the weapon credited with a player's direct melee kill. */
+    default void onMeleeKill(ItemStack tool, Player player, LivingEntity target) {}
+
+    default void afterMeleeDamage(ItemStack tool, LivingEntity attacker, LivingEntity target) {
+        afterMeleeDamage(tool, target);
+    }
+
+    /** Called on the server after the block accepts removal, including area mining. */
+    default void afterBlockRemoval(ItemStack tool, ServerLevel level, BlockPos pos, Player player) {}
+
+    /** Tick a carried tool on the server. Mining is true only for the tool actively breaking a block. */
+    default void inventoryTick(ItemStack tool, boolean mining) {}
+
+    default void inventoryTick(ItemStack tool, Player holder, boolean mining) {
+        inventoryTick(tool, mining);
+    }
+
+    /** Waive the EU cost of this use. Durability still follows the tool's normal rules. */
+    default boolean waiveEnergyCost(ItemStack tool, RandomSource random) { return false; }
 
     /**
      * @param stack    The current ItemStack
@@ -61,6 +95,13 @@ public interface IToolBehavior<T extends IToolBehavior<T>> {
      */
     default void onBlockDestroyed(@NotNull ItemStack stack, @NotNull Level world, @NotNull BlockState state,
                                   @NotNull BlockPos pos, @NotNull LivingEntity entityLiving) {}
+
+    /** Edit the harvested drops on the server, after ore processing and before magnetic pickup. */
+    default void onBlockDrops(ItemStack tool, ServerLevel level, BlockPos pos, BlockState state, Player player,
+                              List<ItemStack> drops) {}
+
+    /** Edit the victim's drops before magnetic pickup, for a kill attributed to the player holding this tool. */
+    default void onMobDrops(ItemStack tool, Player player, LivingDropsEvent event) {}
 
     /**
      * Called when an entity tries to play the 'swing' animation.
@@ -151,7 +192,6 @@ public interface IToolBehavior<T extends IToolBehavior<T>> {
         return true;
     }
 
-    @OnlyIn(Dist.CLIENT)
     default void addInformation(@NotNull ItemStack stack, Item.TooltipContext context, @NotNull List<Component> tooltip,
                                 @NotNull TooltipFlag flag) {}
 

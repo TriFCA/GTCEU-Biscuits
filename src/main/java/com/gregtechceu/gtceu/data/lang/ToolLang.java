@@ -15,6 +15,9 @@ public class ToolLang {
         provider.add("death.attack.gtceu.chemical", "%s had a chemical accident");
         provider.add("death.attack.gtceu.electric", "%s was electrocuted");
         provider.add("death.attack.gtceu.radiation", "%s glows with joy now");
+        provider.add("death.attack.gtceu.bleeding", "%s bled out");
+        provider.add("death.attack.gtceu.bleeding.item", "%1$s bled out from %2$s's %3$s");
+        provider.add("death.attack.gtceu.bleeding.player", "%1$s bled out fighting %2$s");
         provider.add("death.attack.gtceu.turbine", "%s put their head into a turbine");
         provider.add("death.attack.gtceu.heat.player", "%s was boiled alive by %s");
         provider.add("death.attack.gtceu.pickaxe", "%s was mined by %s");

@@ -3,6 +3,7 @@ package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.item.tool.MaterialToolTier;
+import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 
 import net.minecraft.resources.ResourceKey;
@@ -14,7 +15,10 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.ArrayUtils;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import static com.gregtechceu.gtceu.api.item.tool.GTToolType.*;
 
@@ -109,6 +113,15 @@ public class ToolProperty implements IMaterialProperty {
     private int durabilityMultiplier = 1;
 
     private MaterialToolTier toolTier;
+    private final List<IToolBehavior<?>> behaviors = new ArrayList<>();
+
+    public List<IToolBehavior<?>> getBehaviors() {
+        return Collections.unmodifiableList(behaviors);
+    }
+
+    public void addBehaviors(IToolBehavior<?>... behaviors) {
+        this.behaviors.addAll(List.of(behaviors));
+    }
 
     /**
      * Gen for given type
@@ -318,6 +331,12 @@ public class ToolProperty implements IMaterialProperty {
          */
         public Builder magnetic() {
             toolProperty.isMagnetic = true;
+            return this;
+        }
+
+        /** Grant these registered behaviors to every tool generated from this material. */
+        public Builder behaviors(IToolBehavior<?>... behaviors) {
+            toolProperty.addBehaviors(behaviors);
             return this;
         }
 

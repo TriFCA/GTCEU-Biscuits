@@ -12,6 +12,7 @@ import com.gregtechceu.gtceu.common.item.LampBlockItem;
 import com.gregtechceu.gtceu.common.item.behavior.ItemMagnetBehavior;
 import com.gregtechceu.gtceu.common.item.behavior.TerminalBehavior;
 import com.gregtechceu.gtceu.common.item.datacomponents.*;
+import com.gregtechceu.gtceu.common.item.tool.behavior.MaterialToolTrait;
 import com.gregtechceu.gtceu.common.item.tool.behavior.ToolModeSwitchBehavior;
 import com.gregtechceu.gtceu.utils.GlobalPosWithRot;
 import com.gregtechceu.gtceu.utils.ResearchManager;
@@ -45,11 +46,27 @@ public class GTDataComponents {
             .createDataComponents(Registries.DATA_COMPONENT_TYPE, GTCEu.MOD_ID);
 
     // Tool-related
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOLAR_REPAIR_TICKS = DATA_COMPONENTS
+            .registerComponentType("solar_repair_ticks", builder -> builder.persistent(Codec.intRange(0, 799))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<BloodReserve>> BLOOD_RESERVE = DATA_COMPONENTS
+            .registerComponentType("blood_reserve", builder -> builder.persistent(BloodReserve.CODEC)
+                    .networkSynchronized(BloodReserve.STREAM_CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<MomentumStreak>> MOMENTUM_STREAK = DATA_COMPONENTS
+            .registerComponentType("momentum_streak", builder -> builder.persistent(MomentumStreak.CODEC)
+                    .networkSynchronized(MomentumStreak.STREAM_CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ANTICIPATION_TICKS = DATA_COMPONENTS
+            .registerComponentType("anticipation_ticks", builder -> builder.persistent(Codec.intRange(0,
+                    MaterialToolTrait.MAX_CHARGE_TICKS))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GTTool>> GT_TOOL = DATA_COMPONENTS
             .registerComponentType("gt_tool",
                     builder -> builder.persistent(GTTool.CODEC).networkSynchronized(GTTool.STREAM_CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ToolBehaviors>> TOOL_BEHAVIORS = DATA_COMPONENTS
             .registerComponentType("tool_behaviors", builder -> builder.persistent(ToolBehaviors.CODEC)
+                    .networkSynchronized(ToolBehaviors.STREAM_CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ToolBehaviors>> MATERIAL_TOOL_BEHAVIORS = DATA_COMPONENTS
+            .registerComponentType("material_tool_behaviors", builder -> builder.persistent(ToolBehaviors.CODEC)
                     .networkSynchronized(ToolBehaviors.STREAM_CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<AoESymmetrical>> AOE = DATA_COMPONENTS
             .registerComponentType("aoe", builder -> builder.persistent(AoESymmetrical.CODEC)

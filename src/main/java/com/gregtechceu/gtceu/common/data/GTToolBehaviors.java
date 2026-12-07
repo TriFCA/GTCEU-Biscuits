@@ -2,7 +2,6 @@ package com.gregtechceu.gtceu.common.data;
 
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
 import com.gregtechceu.gtceu.api.item.tool.behavior.ToolBehaviorType;
-import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.common.item.tool.behavior.*;
 import com.gregtechceu.gtceu.common.registry.GTRegistration;
 
@@ -35,13 +34,35 @@ public class GTToolBehaviors {
     public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<ToolModeSwitchBehavior>> MODE_SWITCH = register("mode_switch", ToolModeSwitchBehavior.CODEC, ToolModeSwitchBehavior.STREAM_CODEC);
     public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<ProspectingBehavior>> PROSPECTING = register("prospecting", ProspectingBehavior.CODEC, ProspectingBehavior.STREAM_CODEC);
     // spotless:on
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> MOMENTUM = trait(MaterialToolTrait.MOMENTUM);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> SHARPENING = trait(MaterialToolTrait.SHARPENING);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> CRUMBLING = trait(MaterialToolTrait.CRUMBLING);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> BLEED_CRASH = trait(MaterialToolTrait.BLEED_CRASH);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> DENSE = trait(MaterialToolTrait.DENSE);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> PATCHING = trait(MaterialToolTrait.PATCHING);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> RELIABLE = trait(MaterialToolTrait.RELIABLE);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> SOLAR = trait(MaterialToolTrait.SOLAR);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> ALIEN = trait(MaterialToolTrait.ALIEN);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> VELOCITY = trait(MaterialToolTrait.VELOCITY);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> LEECHING = trait(MaterialToolTrait.LEECHING);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> CRUSHING = trait(MaterialToolTrait.CRUSHING);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> ORECHIPPER = trait(MaterialToolTrait.ORECHIPPER);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> MENDING = trait(MaterialToolTrait.MENDING);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> GAMBLING = trait(MaterialToolTrait.GAMBLING);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> PROSPECTOR = trait(MaterialToolTrait.PROSPECTOR);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> ENERGIZED = trait(MaterialToolTrait.ENERGIZED);
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> ANTICIPATION = trait(MaterialToolTrait.ANTICIPATION);
+
+    private static RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<MaterialToolTrait>> trait(MaterialToolTrait trait) {
+        return register(trait.id(), Codec.unit(trait), StreamCodec.unit(trait));
+    }
+
     public static void init() {}
 
     private static <
             T extends IToolBehavior<T>> RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<T>> register(String name,
                                                                                                          Codec<T> codec,
                                                                                                          StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec) {
-        return GTRegistration.REGISTRATE.simple(name, GTRegistries.Keys.TOOL_BEHAVIOR,
-                () -> new ToolBehaviorType<>(codec, streamCodec));
+        return GTRegistration.REGISTRATE.toolBehavior(name, codec, streamCodec);
     }
 }

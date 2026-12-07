@@ -166,3 +166,75 @@ Here is a list of all the GtToolTypes.
 - WIRE_CUTTER_LV
 - WIRE_CUTTER_HV
 - WIRE_CUTTER_IV
+
+## Material tool behaviors (Biscuits Java API)
+
+Use `ToolProperty.Builder.behaviors(...)` to grant behaviors to every generated tool of a material. For example, the following material grants the Landscaper action even to its pickaxes.
+
+```java
+.toolStats(ToolProperty.Builder.of(6, 2, 400, 2)
+        .behaviors(GrassPathBehavior.INSTANCE)
+        .build())
+```
+
+To add a behavior to a particular material and tool type, subscribe on your mod's **mod event bus**. Each listener receives the same event for that pair. The following listener grants log stripping to steel pickaxes.
+
+```java
+@SubscribeEvent
+public static void onMaterialTool(RegisterMaterialToolBehaviorsEvent event) {
+    if (event.getMaterial() == GTMaterials.Steel.value() && event.getToolType() == GTToolType.PICKAXE) {
+        event.addBehavior(LogStripBehavior.INSTANCE);
+    }
+}
+```
+
+To define a new behavior, implement `IToolBehavior<T>` and register its type during addon startup. For example, this behavior adds flint to harvested gravel. Here `REGISTRATE` is your addon's `GTRegistrate` instance.
+
+```java
+public enum GravelSifting implements IToolBehavior<GravelSifting> {
+    INSTANCE;
+
+    public static final RegistryEntry<ToolBehaviorType<?>, ToolBehaviorType<GravelSifting>> TYPE =
+            REGISTRATE.toolBehavior("gravel_sifting", Codec.unit(INSTANCE), StreamCodec.unit(INSTANCE));
+
+    @Override
+    public ToolBehaviorType<GravelSifting> getType() {
+        return TYPE.value();
+    }
+
+    @Override
+    public void onBlockDrops(ItemStack tool, ServerLevel level, BlockPos pos, BlockState state,
+                             Player player, List<ItemStack> drops) {
+        if (state.is(Blocks.GRAVEL)) drops.add(new ItemStack(Items.FLINT));
+    }
+}
+```
+
+Initialize the behavior type before registry events run. Then pass `GravelSifting.INSTANCE` to either attachment API. Each registered type runs once per hook. A material can override a tool type's configuration, and a later registration listener can override the same behavior type. Different types coexist. For right-click actions, return `PASS` to let the next behavior handle the interaction.
+
+One behavior can implement several callbacks, including block breaking, entity hits, swings, tool use, tooltips, `onMeleeKill`, `onBlockDrops`, and `onMobDrops`. The weapon that lands a player's killing blow receives `onMeleeKill` for direct melee kills. Both drop callbacks run before Magnetic attempts pickup. For stateful behaviors, supply persistence and network codecs and save new values on the individual tool with `stack.set(GTDataComponents.TOOL_BEHAVIORS, ToolHelper.getBehaviorsComponent(stack).withBehavior(updatedBehavior))`.
+
+### Optional material traits
+
+Use constants from `com.gregtechceu.gtceu.common.item.tool.behavior.MaterialToolTrait` with either attachment API, for example `.behaviors(MaterialToolTrait.MOMENTUM, MaterialToolTrait.PROSPECTOR)`. Bronze tools have Prospector, Damascus Steel tools have Momentum, and Steel tools have Anticipation. Mining speed bonuses add together.
+
+| Trait | Effect |
+| --- | --- |
+| Alien | Naquadah Alloy tools gain 10% mining speed and melee damage at zero armor. Each armor point on the holder subtracts 1.5 percentage points, down to −20% at 20 or more armor points. |
+| Velocity | Aluminium tools gain melee damage from the player's speed in any direction, including climbing and falling. Normal walking or slower gives no bonus. Normal sprinting gives +10%, with logarithmic growth up to +100%. |
+| Momentum | Each successful block break adds 1 percentage point to mining speed and renews the 200-tick streak. |
+| Sharpening | Mining speed and direct melee damage rise linearly with wear, reaching +50% at one remaining use. Repairing the tool reduces the bonus. |
+| Crumbling | Invar tools gain +25% mining speed and direct melee damage at full durability. Both bonuses decline linearly to −50% at one remaining use. Repair restores performance. |
+| Gambling | Each original mined-block or direct melee mob drop stack rolls independently. It has a 20% chance to disappear, a 30% chance to yield a second copy, and a 50% chance to drop normally. |
+| Prospector | Your held tool vibrates faintly in first or third person within six blocks of an ore tagged `c:ores`. The vibration strengthens toward the nearest ore. |
+| Energized | Each electric tool use has a 25% chance to waive its EU cost. Normal durability rules still apply. |
+| Anticipation | Each tool in a player's inventory stores +1% mining speed for every 20 idle ticks, up to +500% after 10,000 ticks. The actively mining tool pauses charging. Breaking a block spends its charge. A damaging direct melee hit against a mob uses the same charge at half strength, up to +250% damage. |
+| Bleed Crash | Landed melee hits refresh Bleeding to 20 seconds. Each target can gain one stack every 5 seconds, shared across attackers. Bleeding deals 1 damage every 200 ticks at one stack, with 10 fewer ticks between pulses per additional stack. The next hit at ten stacks clears Bleeding and deals 10% of the target's maximum health, capped at 30 damage. Bleeding and the burst bypass damage invulnerability frames. |
+| Dense | A normal critical hit deals 200% of base damage. |
+| Crushing | A landed melee hit inflicts Slowness III for 3 seconds. The attacker can trigger it again after 10 seconds. |
+| Orechipper | Attack speed decreases by 20%. Each mined ore block has a 25% chance of dropping one extra crushed ore of its material if that form exists. Silk Touch also gets this roll. |
+| Mending | Each damaged tool can repair 1 durability per second for 1,000 EU. Electric tools use their own charge. Other tools draw from carried batteries in discharge mode or a worn modular chestpiece with Charge Inventory enabled. |
+| Patching | Iron tools receive this perk. Anvil ingredients restore half their usual durability and the repair costs zero levels. Repairs preserve the tool's existing prior-work penalty. Renaming and enchanting still carry their usual costs. |
+| Reliable | Wrought iron tools mine blocks suited to another tool type at half their base mining speed, using twice their usual durability per block. They can harvest drops when their tier qualifies. Packs can extend the eligible blocks through the `gtceu:reliable_mineable` block tag. |
+| Leeching | Direct melee kills of hostile mobs store 1 blood in the weapon, up to 20, with a 16-second cooldown per weapon. While injured with fewer than 18 food points and no healing effect, the player can spend 1 blood from either hand to heal 1 HP every 5 seconds. The main hand is used first. Packs can add healing effects to the `gtceu:healing_effects` tag. |
+| Solar | Anywhere in a player's inventory, ordinary tools repair 1 durability per 20 seconds of direct sunlight. Electric tools repair 1 per 40 seconds and charge at 4 EU/t, even at full durability. Each tool keeps its partial repair progress in shade or storage. |

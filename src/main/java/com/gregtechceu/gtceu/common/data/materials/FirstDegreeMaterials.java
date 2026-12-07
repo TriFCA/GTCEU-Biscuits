@@ -9,6 +9,7 @@ import com.gregtechceu.gtceu.api.fluids.FluidState;
 import com.gregtechceu.gtceu.api.fluids.attribute.FluidAttributes;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.common.data.GTMedicalConditions;
+import com.gregtechceu.gtceu.common.item.tool.behavior.MaterialToolTrait;
 
 import net.minecraft.world.item.enchantment.Enchantments;
 
@@ -99,6 +100,7 @@ public class FirstDegreeMaterials {
                         GENERATE_FOIL, GENERATE_GEAR)
                 .components(Tin, 1, Copper, 3)
                 .toolStats(ToolProperty.Builder.of(3.0F, 2.0F, 192, 2)
+                        .behaviors(MaterialToolTrait.PROSPECTOR)
                         .enchantability(18).addTypes(GTToolType.MORTAR).build())
                 .armorStats(ArmorProperty.Builder.of(17, new int[] { 3, 7, 6, 2 })
                         .enchantability(8).build())
@@ -294,6 +296,7 @@ public class FirstDegreeMaterials {
                 .appendFlags(EXT2_METAL, MORTAR_GRINDABLE, GENERATE_FRAME, GENERATE_GEAR)
                 .components(Iron, 2, Nickel, 1)
                 .toolStats(ToolProperty.Builder.of(4.0F, 3.0F, 384, 2)
+                        .behaviors(MaterialToolTrait.CRUMBLING)
                         .addTypes(GTToolType.MORTAR)
                         .enchantability(18)
                         .enchantment(Enchantments.BANE_OF_ARTHROPODS, 3)
@@ -599,6 +602,7 @@ public class FirstDegreeMaterials {
                         GENERATE_DENSE)
                 .components(Iron, 1)
                 .toolStats(ToolProperty.Builder.of(5.0F, 3.0F, 512, 3)
+                        .behaviors(MaterialToolTrait.ANTICIPATION)
                         .addTypes(GTToolType.MORTAR)
                         .enchantability(14).build())
                 .armorStats(ArmorProperty.Builder.of(19, new int[] { 3, 7, 5, 2 })
@@ -691,6 +695,7 @@ public class FirstDegreeMaterials {
                         GENERATE_LONG_ROD, GENERATE_BOLT_SCREW, DISABLE_DECOMPOSITION, BLAST_FURNACE_CALCITE_TRIPLE)
                 .components(Iron, 1)
                 .toolStats(ToolProperty.Builder.of(2.0F, 2.0F, 384, 2)
+                        .behaviors(MaterialToolTrait.RELIABLE)
                         .addTypes(GTToolType.MORTAR)
                         .attackSpeed(-0.2F).enchantability(5).build())
                 .rotorStats(145, 105, 3.5f, 384));

@@ -18,6 +18,7 @@ public class GTDamageTypes {
     public static final ResourceKey<DamageType> ELECTRIC = create("electric");
     public static final ResourceKey<DamageType> RADIATION = create("radiation");
     public static final ResourceKey<DamageType> TURBINE = create("turbine");
+    public static final ResourceKey<DamageType> BLEEDING = create("bleeding");
 
     public static void init() {}
 
@@ -27,6 +28,7 @@ public class GTDamageTypes {
         ctx.register(ELECTRIC, new DamageType("gtceu.electric", 0));
         ctx.register(RADIATION, new DamageType("gtceu.radiation", 0));
         ctx.register(TURBINE, new DamageType("gtceu.turbine", 0));
+        ctx.register(BLEEDING, new DamageType("gtceu.bleeding", DamageScaling.NEVER, 0));
         for (var entry : GTRegistries.MEDICAL_CONDITIONS.entrySet()) {
             String name = entry.getKey().location().getPath();
             MedicalCondition condition = entry.getValue();

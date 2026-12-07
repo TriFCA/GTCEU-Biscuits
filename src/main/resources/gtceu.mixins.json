@@ -21,6 +21,7 @@
         "client.GuiGraphicsAccessor",
         "client.GuiGraphicsMixin",
         "client.ItemEntityMixin",
+        "client.ItemRendererMixin",
         "client.LevelRendererMixin",
         "client.LocalPlayerMixin",
         "client.ModelBakerImplMixin",
@@ -41,6 +42,7 @@
         "dev.client.KeyboardHandlerMixin",
     ],
     "mixins": [
+        "AnvilMenuMixin",
         "BlockBehaviourAccessor",
         "BlockMixin",
         "BlockPropertiesAccessor",
@@ -67,6 +69,7 @@
         "ReloadableServerResourcesMixin",
         "RepairItemRecipeMixin",
         "ServerGamePacketListenerImplAccessor",
+        "ServerPlayerGameModeMixin",
         "ShapedRecipeAccessor",
         "SidedRedstoneConnectivityMixin",
         "StemBlockAccessor",

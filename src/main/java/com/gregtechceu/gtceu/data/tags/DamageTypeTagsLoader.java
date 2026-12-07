@@ -27,6 +27,7 @@ public class DamageTypeTagsLoader extends DamageTypeTagsProvider {
     @Override
     protected void addTags(HolderLookup.@NotNull Provider provider) {
         this.tag(DamageTypeTags.IS_FIRE).add(GTDamageTypes.HEAT);
+        this.tag(DamageTypeTags.BYPASSES_COOLDOWN).add(GTDamageTypes.BLEEDING);
         this.tag(Tags.DamageTypes.IS_POISON).add(GTDamageTypes.CHEMICAL);
         this.tag(DamageTypeTags.IS_LIGHTNING).add(GTDamageTypes.ELECTRIC);
         this.tag(DamageTypeTags.WITHER_IMMUNE_TO).add(GTDamageTypes.RADIATION);

@@ -205,6 +205,26 @@ public class LangHandler {
 
         provider.add("item.gtceu.tool.replace_tool_head", "Craft with a new Tool Head to replace it");
         provider.add("item.gtceu.tool.usable_as", "§8Usable as: §f%s");
+        provider.add("item.gtceu.tool.behavior.alien", "§5Alien §fMelee damage and mining speed range from +10%% without armor to -20%% at 20 armor points.");
+        provider.add("item.gtceu.tool.behavior.velocity", "§bVelocity §fMoving faster than walking boosts melee damage in any direction. +10%% at sprint speed, up to +100%% with diminishing returns.");
+        provider.add("item.gtceu.tool.behavior.anticipation", "§dAnticipation §f+%s%% mining speed stored (max +500%%).");
+        provider.add("item.gtceu.tool.behavior.anticipation.description", "§7Gain 1%% per idle second. Spend it on a block break or at half strength on a mob hit.");
+        provider.add("item.gtceu.tool.behavior.bleed_crash", "§cBleed Crash §fHits refresh Bleeding for 20s. Gain a stack every 5s. Hit at 10 stacks to deal 10%% max health (up to 30).");
+        provider.add("item.gtceu.tool.behavior.crushing", "§6Crushing §fMelee hits inflict Slowness III for 3s. Cooldown 10s.");
+        provider.add("item.gtceu.tool.behavior.dense", "§9Dense §fCritical hits deal 200%% damage.");
+        provider.add("item.gtceu.tool.behavior.leeching", "§cLeeching §fBlood: %s/%s");
+        provider.add("item.gtceu.tool.behavior.leeching.description", "§7Hostile melee kills store 1 blood every 16s. Hold to spend 1 blood for 1 HP every 5s when too hungry to heal and without a healing effect.");
+        provider.add("item.gtceu.tool.behavior.mending", "§aMending §fRepairs 1 durability per second for 1,000 EU from the tool or an enabled inventory charger.");
+        provider.add("item.gtceu.tool.behavior.orechipper", "§6Orechipper §f−20%% attack speed. Mining ore has a 25%% chance to drop one extra crushed ore, including with Silk Touch.");
+        provider.add("item.gtceu.tool.behavior.patching", "§aPatching §fAnvil repairs cost no XP or prior work. Each ingredient restores half its usual durability.");
+        provider.add("item.gtceu.tool.behavior.reliable", "§aReliable §fMines other tool types' blocks at 50%% speed for double durability. Normal harvest tiers apply.");
+        provider.add("item.gtceu.tool.behavior.crumbling", "§6Crumbling §fMining speed and melee damage fall from +25%% at full durability to -50%% at one use left.");
+        provider.add("item.gtceu.tool.behavior.energized", "§bEnergized §f25%% chance to use an electric tool without spending EU.");
+        provider.add("item.gtceu.tool.behavior.gambling", "§6Gambling §fPer block or melee mob drop stack: 20%% lost, 30%% doubled, 50%% normal.");
+        provider.add("item.gtceu.tool.behavior.momentum", "§aMomentum §f+1%% mining speed per consecutive block. Expires after 10 seconds.");
+        provider.add("item.gtceu.tool.behavior.prospector", "§eProspector §fThe held tool vibrates near ores within 6 blocks.");
+        provider.add("item.gtceu.tool.behavior.sharpening", "§cSharpening §fWear increases melee damage and mining speed, up to +50%% at one use left.");
+        provider.add("item.gtceu.tool.behavior.solar", "§eSolar §fRepairs 1 durability per 20s of sunlight anywhere in your inventory. Electric tools repair every 40s and gain 4 EU/t.");
         provider.add("item.gtceu.tool.behavior.silk_ice", "§bIce Cutter: §fSilk Harvests Ice");
         provider.add("item.gtceu.tool.behavior.torch_place", "§eSpelunker: §fPlaces Torches on Right-Click");
         provider.add("item.gtceu.tool.behavior.tree_felling", "§4Lumberjack: §fTree Felling");
@@ -1427,6 +1447,7 @@ public class LangHandler {
         provider.add("gtceu.subtitle.science", "s c i e n c e");
         provider.add("gtceu.subtitle.metal_pipe", "Destruction_Metal_Pole_L_Wave_2_0_0.wav");
 
+        provider.add("effect.gtceu.bleeding", "Bleeding");
         provider.add("effect.gtceu.weak_poison", "Weak Poison");
 
         provider.add("gtceu.tooltip.potion.header", "§6Contains effects:");

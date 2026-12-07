@@ -66,6 +66,16 @@ public class BlockTagLoader {
                 .add(GTMachines.WOODEN_DRUM.getBlock())
                 .add(GTMachines.WOODEN_CRATE.getBlock());
 
+        provider.addTag(CustomTags.RELIABLE_MINEABLE)
+                .addTag(BlockTags.MINEABLE_WITH_PICKAXE).addTag(BlockTags.MINEABLE_WITH_AXE)
+                .addTag(BlockTags.MINEABLE_WITH_SHOVEL).addTag(BlockTags.MINEABLE_WITH_HOE)
+                .addTag(BlockTags.SWORD_EFFICIENT).addTag(CustomTags.MINEABLE_WITH_SHEARS)
+                .addTag(CustomTags.MINEABLE_WITH_WRENCH).addTag(CustomTags.MINEABLE_WITH_WIRE_CUTTER)
+                .addOptionalTag(CustomTags.MINEABLE_WITH_SAW.location())
+                .addOptionalTag(CustomTags.MINEABLE_WITH_HAMMER.location())
+                .addOptionalTag(CustomTags.MINEABLE_WITH_CROWBAR.location())
+                .addOptionalTag(CustomTags.MINEABLE_WITH_KNIFE.location());
+
         // always add the wrench/pickaxe tag as a valid tag to mineable/wrench etc.
         provider.addTag(CustomTags.MINEABLE_WITH_WRENCH)
                 .addTag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH);

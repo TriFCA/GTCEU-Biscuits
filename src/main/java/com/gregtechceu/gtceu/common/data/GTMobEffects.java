@@ -1,6 +1,7 @@
 package com.gregtechceu.gtceu.common.data;
 
 import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.common.effect.BleedingEffect;
 import com.gregtechceu.gtceu.common.effect.GTPoisonEffect;
 
 import net.minecraft.core.registries.Registries;
@@ -17,6 +18,7 @@ public class GTMobEffects {
 
     public static final DeferredHolder<MobEffect, GTPoisonEffect> WEAK_POISON = MOB_EFFECTS.register("weak_poison",
             () -> new GTPoisonEffect(MobEffectCategory.HARMFUL, 0x6D7917));
+    public static final DeferredHolder<MobEffect, BleedingEffect> BLEEDING = MOB_EFFECTS.register("bleeding", BleedingEffect::new);
 
     public static void init(IEventBus modBus) {
         MOB_EFFECTS.register(modBus);
